@@ -7,8 +7,9 @@ ExternalProject_Add(arduino_mock
     GIT_TAG hardware-serial
     PREFIX ${CMAKE_CURRENT_BINARY_DIR}/arduino_mock
     # The pinned googletest is old: allow its CMake minimum version and silence
-    # the warnings of newer compilers, which it would treat as errors.
-    CMAKE_ARGS -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_CXX_FLAGS=-w
+    # the warnings of newer compilers, which it would treat as errors. It also
+    # relies on <cstdint> being included implicitly.
+    CMAKE_ARGS -DCMAKE_POLICY_VERSION_MINIMUM=3.5 "-DCMAKE_CXX_FLAGS=-w -include cstdint"
     INSTALL_COMMAND ""
 )
 
