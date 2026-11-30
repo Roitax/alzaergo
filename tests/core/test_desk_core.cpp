@@ -357,6 +357,26 @@ static void test_t_button_keeps_preset_state() {
   CHECK(d.preset_target == 0);
 }
 
+static void test_double_stop_still_stops_preset() {
+  FakeDesk d;
+  d.run(500);
+  d.core.tap(CMD_M1, 300, d.now);
+  d.run(10);
+  d.core.stop(d.now);
+  d.run(20);
+  d.core.stop(d.now);
+  d.run(1000);
+  CHECK(d.preset_target == 0);
+  CHECK(!d.core.busy());
+  // a later stop with nothing running does nothing
+  int frames = d.frames;
+  d.run(3000);
+  frames = d.frames;
+  d.core.stop(d.now);
+  d.run(200);
+  CHECK(d.frames == frames);
+}
+
 static void test_hot_aborts_move() {
   FakeDesk d;
   d.run(500);
@@ -420,6 +440,7 @@ int main() {
   test_stop_preset_after_unlock();
   test_stop_while_unlocking_does_not_move();
   test_t_button_keeps_preset_state();
+  test_double_stop_still_stops_preset();
   test_hot_aborts_move();
   test_stall_and_silent_box();
   test_hold_and_stop();

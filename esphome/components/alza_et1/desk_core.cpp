@@ -210,6 +210,7 @@ void DeskCore::start_(ActionKind kind, Command cmd, uint32_t now) {
   action_start_ = now;
   phase_start_ = now;
   last_result_ = Result::NONE;
+  stop_tap_ = false;
 }
 
 void DeskCore::finish_(Result r, uint32_t now) {
@@ -262,6 +263,8 @@ bool DeskCore::move_to(int target_mm, uint32_t now) {
 }
 
 void DeskCore::stop(uint32_t now) {
+  if (busy() && stop_tap_)
+    return;  // already stopping; do not cancel the key press that does it
   const bool was_busy = busy();
   if (was_busy)
     finish_(Result::CANCELLED, now);
@@ -271,6 +274,7 @@ void DeskCore::stop(uint32_t now) {
   preset_hint_ = false;
   if (preset) {
     tap(CMD_UP, 120, now);
+    stop_tap_ = true;
     if (was_busy) {
       // A button was held until just now. Release it briefly first so the box
       // sees the tap as a new key press.

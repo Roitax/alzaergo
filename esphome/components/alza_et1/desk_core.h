@@ -158,6 +158,7 @@ class DeskCore {
   // A memory button was tapped: the box may be driving the desk on its own.
   bool preset_hint_{false};
   uint32_t preset_start_{0};
+  bool stop_tap_{false};  // the running tap is the key press that stops a preset move
 };
 
 }  // namespace alza_et1_core
