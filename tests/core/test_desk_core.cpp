@@ -330,6 +330,33 @@ static void test_stop_preset_after_unlock() {
   CHECK(d.preset_target == 0);
 }
 
+static void test_stop_while_unlocking_does_not_move() {
+  FakeDesk d;
+  d.locked = true;
+  d.run(500);
+  d.core.tap(CMD_M1, 300, d.now);
+  d.run(1000);
+  CHECK(d.core.phase() == Phase::UNLOCK);
+  d.core.stop(d.now);
+  CHECK(!d.core.busy());
+  d.run(5000);
+  CHECK(d.locked);
+  CHECK(d.height == 765);
+}
+
+static void test_t_button_keeps_preset_state() {
+  FakeDesk d;
+  d.run(500);
+  d.core.tap(CMD_M1, 300, d.now);
+  d.run(2000);
+  d.core.tap(CMD_T, 300, d.now);
+  d.run(500);
+  CHECK(d.preset_target == 1100);
+  d.core.stop(d.now);
+  d.run(1000);
+  CHECK(d.preset_target == 0);
+}
+
 static void test_hot_aborts_move() {
   FakeDesk d;
   d.run(500);
@@ -391,6 +418,8 @@ int main() {
   test_move_to_current_height_stops_preset();
   test_stop_preset_started_on_panel();
   test_stop_preset_after_unlock();
+  test_stop_while_unlocking_does_not_move();
+  test_t_button_keeps_preset_state();
   test_hot_aborts_move();
   test_stall_and_silent_box();
   test_hold_and_stop();

@@ -234,8 +234,10 @@ void DeskCore::hold(Command cmd, uint32_t now) {
 void DeskCore::tap(Command cmd, uint32_t duration_ms, uint32_t now) {
   start_(ActionKind::TAP, cmd, now);
   tap_ms_ = duration_ms;
-  preset_hint_ = (cmd == CMD_M1 || cmd == CMD_M2 || cmd == CMD_M3);
-  preset_start_ = now;
+  // A memory button only counts as a preset move once it is really pressed
+  // (see update_action_), T never stops one, every other button does.
+  if (cmd != CMD_T)
+    preset_hint_ = false;
 }
 
 bool DeskCore::move_to(int target_mm, uint32_t now) {
@@ -314,8 +316,10 @@ void DeskCore::update_action_(uint32_t now) {
     case ActionKind::TAP:
       // The grace period for a preset move starts when the button is really
       // pressed, which can be seconds after tap() if the desk was locked.
-      if (preset_hint_)
+      if (cmd_ == CMD_M1 || cmd_ == CMD_M2 || cmd_ == CMD_M3) {
+        preset_hint_ = true;
         preset_start_ = now;
+      }
       if (in_phase >= tap_ms_)
         finish_(Result::DONE, now);
       break;
