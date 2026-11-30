@@ -213,30 +213,40 @@ void DeskCore::finish_(Result r, uint32_t now) {
   poll_active_ = true;
 }
 
+bool DeskCore::preset_active_(uint32_t now) const {
+  // Height changes only show up after a while (1 cm steps above 100 cm), so
+  // right after the button press we have to assume the desk is moving.
+  return preset_hint_ && ((uint32_t) (now - preset_start_) < settings.preset_start_ms || moving(now));
+}
+
 void DeskCore::hold(Command cmd, uint32_t now) {
-  self_moving_hint_ = false;
+  preset_hint_ = false;  // any held button stops a preset move anyway
   start_(ActionKind::HOLD, cmd, now);
 }
 
 void DeskCore::tap(Command cmd, uint32_t duration_ms, uint32_t now) {
   start_(ActionKind::TAP, cmd, now);
   tap_ms_ = duration_ms;
-  self_moving_hint_ = (cmd == CMD_M1 || cmd == CMD_M2 || cmd == CMD_M3);
+  preset_hint_ = (cmd == CMD_M1 || cmd == CMD_M2 || cmd == CMD_M3);
+  preset_start_ = now;
 }
 
 bool DeskCore::move_to(int target_mm, uint32_t now) {
-  self_moving_hint_ = false;
   if (height_mm_ == 0) {
     last_result_ = Result::HEIGHT_UNKNOWN;
     return false;
   }
   int diff = target_mm - height_mm_;
   if (diff >= -settings.tolerance_mm && diff <= settings.tolerance_mm) {
-    if (busy())
-      finish_(Result::CANCELLED, now);
-    last_result_ = Result::DONE;
+    // Already there. A preset move that is still running has to be stopped,
+    // otherwise the desk would drive away from the requested height.
+    const bool preset = preset_active_(now);
+    stop(now);
+    if (!preset)
+      last_result_ = Result::DONE;
     return true;
   }
+  preset_hint_ = false;  // the held direction button stops a preset move
   start_(ActionKind::MOVE_TO, diff > 0 ? CMD_UP : CMD_DOWN, now);
   target_mm_ = target_mm;
   return true;
@@ -248,10 +258,17 @@ void DeskCore::stop(uint32_t now) {
     finish_(Result::CANCELLED, now);
   // After a memory button the box drives the desk on its own. The manual says
   // any button (except T) stops it, so we tap one briefly.
-  if (self_moving_hint_ && moving(now)) {
+  const bool preset = preset_active_(now);
+  preset_hint_ = false;
+  if (preset) {
     tap(CMD_UP, 120, now);
+    if (was_busy) {
+      // A button was held until just now. Release it briefly first so the box
+      // sees the tap as a new key press.
+      phase_ = Phase::SETTLE;
+      phase_start_ = now - (settings.settle_ms > 60 ? settings.settle_ms - 60 : 0);
+    }
   }
-  self_moving_hint_ = false;
 }
 
 void DeskCore::update_action_(uint32_t now) {
@@ -344,6 +361,8 @@ void DeskCore::tick(uint32_t now) {
     rx_len_ = 0;
 
   update_action_(now);
+  if (preset_hint_ && !preset_active_(now) && !busy())
+    preset_hint_ = false;  // preset move is over
 
   if (poll_active_ && (int32_t) (poll_until_ - now) <= 0)
     poll_active_ = false;

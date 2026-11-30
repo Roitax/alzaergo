@@ -64,6 +64,7 @@ struct Settings {
   uint32_t boot_poll_ms = 3000;        // poll the box after boot to get height
   uint32_t after_action_poll_ms = 1500;
   uint32_t moving_window_ms = 700;     // "moving" if height changed recently
+  uint32_t preset_start_ms = 2500;     // a preset move may need this long to show up
   int tolerance_mm = 2;
 };
 
@@ -109,6 +110,7 @@ class DeskCore {
   uint8_t current_command_() const;
   bool display_fresh_(uint32_t now) const;
   bool panel_active_(uint32_t now) const;
+  bool preset_active_(uint32_t now) const;
 
   DeskIO *io_;
 
@@ -153,7 +155,9 @@ class DeskCore {
   uint32_t action_start_{0};
   uint32_t phase_start_{0};
   Result last_result_{Result::NONE};
-  bool self_moving_hint_{false};  // a memory button was tapped; desk may drive itself
+  // A memory button was tapped: the box may be driving the desk on its own.
+  bool preset_hint_{false};
+  uint32_t preset_start_{0};
 };
 
 }  // namespace alza_et1_core

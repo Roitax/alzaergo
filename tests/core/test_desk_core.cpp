@@ -257,6 +257,43 @@ static void test_stop_preset_move() {
   CHECK(d.height == h);
 }
 
+static void test_stop_preset_before_motion_is_visible() {
+  FakeDesk d;
+  d.height = 1000;  // whole centimetres on the display from here on
+  d.run(500);
+  d.core.tap(CMD_M1, 300, d.now);
+  d.run(10);
+  CHECK(d.preset_target == 1100);
+  d.core.stop(d.now);
+  d.run(1000);
+  CHECK(d.preset_target == 0);
+  int h = d.height;
+  d.run(3000);
+  CHECK(d.height == h);
+}
+
+static void test_move_to_current_height_stops_preset() {
+  FakeDesk d;
+  d.run(500);
+  d.core.tap(CMD_M1, 300, d.now);
+  d.run(2000);
+  CHECK(d.preset_target == 1100);
+  CHECK(d.core.move_to(d.core.height_mm(), d.now));
+  d.run(1000);
+  CHECK(d.preset_target == 0);
+  int h = d.height;
+  d.run(3000);
+  CHECK(d.height == h);
+  // without a preset move nothing is sent at all
+  int frames = d.frames;
+  d.run(3000);
+  CHECK(d.core.move_to(d.core.height_mm(), d.now));
+  CHECK(d.core.last_result() == Result::DONE);
+  CHECK(!d.core.busy());
+  d.run(100);
+  CHECK(d.frames == frames);
+}
+
 static void test_stall_and_silent_box() {
   FakeDesk d;
   d.run(500);
@@ -299,6 +336,8 @@ int main() {
   test_panel_button_aborts();
   test_unlock_then_move();
   test_stop_preset_move();
+  test_stop_preset_before_motion_is_visible();
+  test_move_to_current_height_stops_preset();
   test_stall_and_silent_box();
   test_hold_and_stop();
   if (failures) {
