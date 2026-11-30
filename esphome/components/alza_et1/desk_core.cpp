@@ -159,6 +159,13 @@ void DeskCore::on_panel_byte(uint8_t b, uint32_t now) {
     // A real button on the panel always wins over Home Assistant.
     if (busy() && px_[2] != CMD_STATUS)
       finish_(Result::ABORTED_BY_PANEL, now);
+    // Remember preset moves started on the panel so that stop() can end them.
+    if (px_[2] == CMD_M1 || px_[2] == CMD_M2 || px_[2] == CMD_M3) {
+      preset_hint_ = true;
+      preset_start_ = now;
+    } else if (px_[2] != CMD_STATUS && px_[2] != CMD_T) {
+      preset_hint_ = false;  // any other button stops a preset move
+    }
   }
   if (busy()) {
     send_(current_command_(), now);
@@ -305,6 +312,10 @@ void DeskCore::update_action_(uint32_t now) {
   const uint32_t in_phase = now - phase_start_;
   switch (kind_) {
     case ActionKind::TAP:
+      // The grace period for a preset move starts when the button is really
+      // pressed, which can be seconds after tap() if the desk was locked.
+      if (preset_hint_)
+        preset_start_ = now;
       if (in_phase >= tap_ms_)
         finish_(Result::DONE, now);
       break;
@@ -317,7 +328,7 @@ void DeskCore::update_action_(uint32_t now) {
         finish_(Result::DESK_ERROR, now);
         break;
       }
-      if (fresh && display_[0] == 'H' && display_[2] == 'T') {
+      if (fresh && display_[0] == 'H' && (display_[2] == 't' || display_[2] == 'T')) {
         finish_(Result::DESK_ERROR, now);  // "HOT"
         break;
       }

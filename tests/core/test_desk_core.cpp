@@ -294,6 +294,57 @@ static void test_move_to_current_height_stops_preset() {
   CHECK(d.frames == frames);
 }
 
+static void test_stop_preset_started_on_panel() {
+  FakeDesk d;
+  d.run(500);
+  for (int i = 0; i < 20; i++) {  // M1 held on the panel for a moment
+    d.panel_frame(CMD_M1);
+    d.run(7);
+  }
+  for (int i = 0; i < 280; i++) {  // panel idles, desk drives on its own
+    d.panel_frame(CMD_STATUS);
+    d.run(7);
+  }
+  CHECK(d.preset_target == 1100);
+  d.core.stop(d.now);
+  for (int i = 0; i < 100; i++) {
+    d.panel_frame(CMD_STATUS);
+    d.run(7);
+  }
+  CHECK(d.preset_target == 0);
+}
+
+static void test_stop_preset_after_unlock() {
+  FakeDesk d;
+  d.locked = true;
+  d.height = 1000;
+  d.run(500);
+  d.core.tap(CMD_M1, 300, d.now);
+  while (d.core.busy())
+    d.run(1);
+  CHECK(!d.locked);
+  CHECK(d.preset_target == 1100);
+  d.run(200);
+  d.core.stop(d.now);
+  d.run(1000);
+  CHECK(d.preset_target == 0);
+}
+
+static void test_hot_aborts_move() {
+  FakeDesk d;
+  d.run(500);
+  d.answer = false;
+  d.core.move_to(1000, d.now);
+  d.run(100);
+  CHECK(d.core.busy());
+  const uint8_t hot[] = {0x5A, 0x76, 0x5c, 0x78, 0x10, (uint8_t) (0x76 + 0x5c + 0x78 + 0x10)};
+  for (uint8_t b : hot)
+    d.core.on_box_byte(b, d.now);
+  d.run(5);
+  CHECK(!d.core.busy());
+  CHECK(d.core.last_result() == Result::DESK_ERROR);
+}
+
 static void test_stall_and_silent_box() {
   FakeDesk d;
   d.run(500);
@@ -338,6 +389,9 @@ int main() {
   test_stop_preset_move();
   test_stop_preset_before_motion_is_visible();
   test_move_to_current_height_stops_preset();
+  test_stop_preset_started_on_panel();
+  test_stop_preset_after_unlock();
+  test_hot_aborts_move();
   test_stall_and_silent_box();
   test_hold_and_stop();
   if (failures) {
