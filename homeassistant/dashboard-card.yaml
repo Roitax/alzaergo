@@ -1,0 +1,50 @@
+# Karte für ein Home-Assistant-Dashboard ("Manuell" -> YAML einfügen).
+# Die Entitätsnamen gelten für name: schreibtisch in esphome/alzaergo-desk.yaml.
+type: vertical-stack
+cards:
+  - type: tile
+    entity: cover.schreibtisch_tisch
+    name: Schreibtisch
+    features:
+      - type: cover-open-close
+      - type: cover-position
+  - type: entities
+    entities:
+      - entity: sensor.schreibtisch_hohe
+        name: Aktuelle Höhe
+      - entity: number.schreibtisch_zielhohe
+        name: Fahre auf Höhe
+  - type: horizontal-stack
+    cards:
+      - type: button
+        entity: button.schreibtisch_speicher_1
+        name: "1"
+        tap_action:
+          action: perform-action
+          perform_action: button.press
+          target:
+            entity_id: button.schreibtisch_speicher_1
+      - type: button
+        entity: button.schreibtisch_speicher_2
+        name: "2"
+        tap_action:
+          action: perform-action
+          perform_action: button.press
+          target:
+            entity_id: button.schreibtisch_speicher_2
+      - type: button
+        entity: button.schreibtisch_speicher_3
+        name: "3"
+        tap_action:
+          action: perform-action
+          perform_action: button.press
+          target:
+            entity_id: button.schreibtisch_speicher_3
+      - type: button
+        entity: button.schreibtisch_stopp
+        name: Stopp
+        tap_action:
+          action: perform-action
+          perform_action: button.press
+          target:
+            entity_id: button.schreibtisch_stopp

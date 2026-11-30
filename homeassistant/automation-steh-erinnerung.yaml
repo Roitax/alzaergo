@@ -1,0 +1,43 @@
+# Steh-Erinnerung: Wenn der Tisch 45 Minuten lang auf Sitzhöhe steht, kommt
+# eine Benachrichtigung aufs Handy mit einem Knopf "Hochfahren".
+# Der Tisch fährt absichtlich NICHT von selbst los: Er soll sich nur bewegen,
+# wenn jemand am Platz ist und zugestimmt hat (Quetschgefahr).
+#
+# Anpassen: notify.mobile_app_DEIN_HANDY, Sitz-/Stehhöhe.
+- alias: "Schreibtisch: Steh-Erinnerung"
+  id: schreibtisch_steh_erinnerung
+  mode: single
+  trigger:
+    - platform: numeric_state
+      entity_id: sensor.schreibtisch_hohe
+      below: 90            # cm; alles darunter gilt als "sitzen"
+      for: "00:45:00"
+  condition:
+    - condition: time
+      weekday: [mon, tue, wed, thu, fri]
+      after: "08:00:00"
+      before: "18:00:00"
+  action:
+    - service: notify.mobile_app_DEIN_HANDY
+      data:
+        title: Zeit zum Stehen
+        message: Du sitzt seit 45 Minuten. Tisch hochfahren?
+        data:
+          actions:
+            - action: SCHREIBTISCH_HOCH
+              title: Hochfahren
+
+- alias: "Schreibtisch: Hochfahren nach Bestätigung"
+  id: schreibtisch_hochfahren_bestaetigt
+  mode: single
+  trigger:
+    - platform: event
+      event_type: mobile_app_notification_action
+      event_data:
+        action: SCHREIBTISCH_HOCH
+  action:
+    - service: number.set_value
+      target:
+        entity_id: number.schreibtisch_zielhohe
+      data:
+        value: 110         # cm; deine Stehhöhe

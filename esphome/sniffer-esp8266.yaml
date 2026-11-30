@@ -1,0 +1,73 @@
+# Protocol sniffer for the AlzaErgo ET1 on a NodeMCU V2 (ESP8266).
+# It only LISTENS on the three signal lines, it never sends anything.
+# Wiring and procedure: docs/inbetriebnahme.md
+#
+# Log output (USB: "esphome logs sniffer-esp8266.yaml", or over WiFi):
+#   PANEL A5.00.20.01.21        <- frame sent by the control panel
+#   BOX   5A.07.FD.6D.10.81     <- answer of the control box
+#   KEY   ON / OFF              <- level of the KEY line
+# Identical frames in a row are only printed once, with a repeat counter.
+esphome:
+  name: tisch-sniffer
+
+esp8266:
+  board: nodemcuv2
+
+logger:
+  level: INFO
+  baud_rate: 115200
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+api:
+ota:
+  - platform: esphome
+    password: !secret ota_password
+
+uart:
+  - id: sniff_box        # RJ45 pin 1: control box -> panel
+    rx_pin: D5
+    baud_rate: 9600
+    debug:
+      direction: RX
+      dummy_receiver: true
+      after:
+        bytes: 6
+        timeout: 3ms
+      sequence:
+        - lambda: |-
+            static std::vector<uint8_t> last;
+            static uint32_t repeats = 0;
+            if (bytes == last) { repeats++; return; }
+            if (repeats > 0) ESP_LOGI("sniff", "BOX     (%u x wiederholt)", (unsigned) repeats);
+            repeats = 0;
+            last = bytes;
+            ESP_LOGI("sniff", "BOX   %s", format_hex_pretty(bytes).c_str());
+  - id: sniff_panel      # RJ45 pin 2: panel -> control box
+    rx_pin: D6
+    baud_rate: 9600
+    debug:
+      direction: RX
+      dummy_receiver: true
+      after:
+        bytes: 5
+        timeout: 3ms
+      sequence:
+        - lambda: |-
+            static std::vector<uint8_t> last;
+            static uint32_t repeats = 0;
+            if (bytes == last) { repeats++; return; }
+            if (repeats > 0) ESP_LOGI("sniff", "PANEL   (%u x wiederholt)", (unsigned) repeats);
+            repeats = 0;
+            last = bytes;
+            ESP_LOGI("sniff", "PANEL %s", format_hex_pretty(bytes).c_str());
+
+binary_sensor:
+  - platform: gpio           # RJ45 pin 4: KEY line
+    pin: D7
+    name: KEY
+    on_state:
+      - lambda: |-
+          ESP_LOGI("sniff", "KEY   %s", x ? "ON" : "OFF");
