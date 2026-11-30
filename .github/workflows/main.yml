@@ -41,7 +41,7 @@ jobs:
       - name: Compile Sketch
         run: |
           cp WiFiConfig.h.sample WiFiConfig.h
-          arduino-cli compile --log-level info --fqbn ${{ matrix.arduino-board-fqbn }} ./alzaergo
+          arduino-cli compile --log-level info --fqbn ${{ matrix.arduino-board-fqbn }} .
 
       - name: Install test dependencies
         run: |
@@ -64,7 +64,33 @@ jobs:
           genhtml coverage.info --output-directory coverage_data
 
       - name: Archive coverage data
-        uses: actions/upload-artifact@v2
+        uses: actions/upload-artifact@v4
         with:
           name: code-coverage-report
           path: build/coverage_data
+  # Host tests of the protocol logic used by the ESPHome component
+  core-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run tests
+        run: tests/core/run.sh
+
+  # Compile the ESPHome firmware (desk controller and sniffer)
+  esphome:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install ESPHome
+        run: pip install esphome
+      - name: Create secrets
+        run: |
+          cd esphome
+          sed "s|^api_key:.*|api_key: \"$(openssl rand -base64 32)\"|" secrets.yaml.example > secrets.yaml
+      - name: Compile desk firmware
+        run: esphome compile esphome/alzaergo-desk.yaml
+      - name: Compile sniffer firmware
+        run: esphome compile esphome/sniffer-esp8266.yaml

@@ -1,2 +1,3 @@
 build/
 WifiConfig.h
+__pycache__/

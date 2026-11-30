@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 2.8.8)
+cmake_minimum_required(VERSION 3.5)
 project(arduino_mock_builder C CXX)
 include(ExternalProject)
 
@@ -6,6 +6,10 @@ ExternalProject_Add(arduino_mock
     GIT_REPOSITORY https://github.com/mmrazik/arduino-mock.git
     GIT_TAG hardware-serial
     PREFIX ${CMAKE_CURRENT_BINARY_DIR}/arduino_mock
+    # The pinned googletest is old: allow its CMake minimum version and silence
+    # the warnings of newer compilers, which it would treat as errors. It also
+    # relies on <cstdint> being included implicitly.
+    CMAKE_ARGS -DCMAKE_POLICY_VERSION_MINIMUM=3.5 "-DCMAKE_CXX_FLAGS=-w -include cstdint"
     INSTALL_COMMAND ""
 )
 

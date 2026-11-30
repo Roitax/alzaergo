@@ -3,6 +3,23 @@ This is my attempt to reverse engineer [AlzaErgo Table ET1 NewGen](https://www.a
 
 The work is in progress.
 
+## Home Assistant / ESPHome
+
+This fork adds an [ESPHome](https://esphome.io) component that puts an ESP32 between the original control panel and the control box. The panel keeps working, and Home Assistant gets the height, up/down/stop, "move to X cm" and the three memory buttons.
+
+| Path | Content |
+|---|---|
+| `esphome/components/alza_et1/` | ESPHome external component |
+| `esphome/alzaergo-desk.yaml` | Ready to use configuration for an ESP32 |
+| `esphome/sniffer-esp8266.yaml` | Passive protocol sniffer for a NodeMCU (ESP8266) |
+| `docs/hardware.md` | Parts list and wiring (German) |
+| `docs/inbetriebnahme.md` | Step by step commissioning (German) |
+| `enclosure/` | 3D printable case (OpenSCAD + STL) |
+| `homeassistant/` | Dashboard card and example automation |
+| `tests/core/` | Host tests of the protocol logic (`tests/core/run.sh`) |
+
+Status: the firmware is built from the protocol description below and tested against a simulated desk only. It has not been verified on real hardware yet.
+
 # Components
 ### Control Panel
 Controls height of the desk, show the current height on display, has memory for 3 positions, you can set min/max height, etc.
